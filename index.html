@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Solo Leveling — System Interface</title>
+    <meta name="description" content="Transform your daily life into an RPG progression system inspired by Solo Leveling. Track XP, Gold, quests, habits, and level up your real life.">
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/quests.css">
+    <link rel="stylesheet" href="css/rewards.css">
+    <link rel="stylesheet" href="css/habits.css">
+    <link rel="stylesheet" href="css/gates.css">
+    <link rel="stylesheet" href="css/manual.css">
+</head>
+<body>
+    <!-- Particle Canvas Background -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Daily Login Sync Modal -->
+    <div id="syncModal" class="modal-overlay" style="display:none;">
+        <div class="modal sync-modal">
+            <div class="sync-icon">✅</div>
+            <h2>The System awaits your presence.</h2>
+            <p>If you fail to check in today, penalties will be applied.</p>
+            <p id="missedDaysText" class="sync-question">Are you ready to synchronize? ⚡</p>
+            <button id="syncBtn" class="btn btn-primary btn-glow">Yes ✅</button>
+            <button id="syncNoBtn" class="btn btn-ghost" onclick="document.getElementById('syncModal').style.display='none'">No ❌</button>
+        </div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div id="levelUpModal" class="modal-overlay" style="display:none;">
+        <div class="modal levelup-modal">
+            <div class="levelup-particles"></div>
+            <div class="levelup-icon">⚔️</div>
+            <h2>LEVEL UP!</h2>
+            <p id="levelUpText">You have reached Level <span id="newLevelNum">2</span></p>
+            <p id="rankUpText" style="display:none;" class="rank-up-text"></p>
+            <button id="levelUpClose" class="btn btn-primary btn-glow">Continue</button>
+        </div>
+    </div>
+
+    <!-- Reward Popup Modal -->
+    <div id="rewardModal" class="modal-overlay" style="display:none;">
+        <div class="modal reward-modal">
+            <div class="reward-icon">🎁</div>
+            <h2 id="rewardTitle">Quest Complete!</h2>
+            <div class="reward-details">
+                <div class="reward-item xp-reward">
+                    <span class="reward-label">XP Earned</span>
+                    <span id="rewardXP" class="reward-value">+50</span>
+                </div>
+                <div class="reward-item gold-reward">
+                    <span class="reward-label">Gold Earned</span>
+                    <span id="rewardGold" class="reward-value">+30</span>
+                </div>
+            </div>
+            <button id="rewardClose" class="btn btn-primary btn-glow">Collect</button>
+        </div>
+    </div>
+
+    <!-- Penalty Modal -->
+    <div id="penaltyModal" class="modal-overlay" style="display:none;">
+        <div class="modal penalty-modal">
+            <div class="penalty-icon">⚠️</div>
+            <h2>SYSTEM WARNING</h2>
+            <p id="penaltyText">You have been penalized for inaction.</p>
+            <div class="penalty-details">
+                <div class="penalty-item">
+                    <span class="penalty-label">XP Lost</span>
+                    <span id="penaltyXP" class="penalty-value">-20</span>
+                </div>
+                <div class="penalty-item">
+                    <span class="penalty-label">Gold Lost</span>
+                    <span id="penaltyGold" class="penalty-value">-10</span>
+                </div>
+            </div>
+            <button id="penaltyClose" class="btn btn-danger">Accept Penalty</button>
+        </div>
+    </div>
+
+    <!-- God Reset Confirmation Modal -->
+    <div id="godResetModal" class="modal-overlay" style="display:none;">
+        <div class="modal god-reset-modal">
+            <div class="god-reset-icon">💀</div>
+            <h2 class="god-reset-title">GOD RESET</h2>
+            <p class="god-reset-warn">⚠️ This will <strong>permanently erase ALL data</strong>:</p>
+            <ul class="god-reset-list">
+                <li>Level, XP, Gold → <strong>0</strong></li>
+                <li>All quests, habits, streaks → <strong>Gone</strong></li>
+                <li>Gate progress, boss history → <strong>Wiped</strong></li>
+                <li>Daily gym, rewards, logs → <strong>Destroyed</strong></li>
+            </ul>
+            <p class="god-reset-confirm-text">Type <strong>RESET</strong> to confirm:</p>
+            <input type="text" id="godResetInput" class="god-reset-input" placeholder="Type RESET here..." autocomplete="off">
+            <div class="god-reset-actions">
+                <button id="godResetConfirm" class="btn btn-danger" disabled>☠️ ERASE EVERYTHING</button>
+                <button id="godResetCancel" class="btn btn-ghost">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="app-container">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <div class="app-logo">
+                    <span class="logo-icon">⚔️</span>
+                    <span class="logo-text">SOLO LEVELING</span>
+                    <span class="logo-sub">システム</span>
+                </div>
+            </div>
+            <div class="top-bar-center">
+                <div class="mini-stats">
+                    <div class="mini-stat">
+                        <span class="mini-label">LVL</span>
+                        <span id="topLevel" class="mini-value">1</span>
+                    </div>
+                    <div class="mini-xp-bar">
+                        <div id="topXPBar" class="mini-xp-fill" style="width: 0%"></div>
+                    </div>
+                    <div class="mini-stat gold">
+                        <span class="mini-label">💰</span>
+                        <span id="topGold" class="mini-value">0</span>
+                    </div>
+                    <div class="mini-stat streak">
+                        <span class="mini-label">🔥</span>
+                        <span id="topStreak" class="mini-value">0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="top-bar-right">
+                <div class="profile-wrapper">
+                    <button id="profileBtn" class="profile-btn" title="Profile">
+                        <span class="player-icon">👤</span>
+                        <span id="topPlayerName">Hunter</span>
+                        <span class="profile-arrow">▾</span>
+                    </button>
+                    <div id="profileDropdown" class="profile-dropdown" style="display:none;">
+                        <div class="profile-dropdown-header">
+                            <span>⚔️</span> Hunter Profile
+                        </div>
+                        <div class="profile-dropdown-divider"></div>
+                        <button class="profile-dropdown-item danger" id="godResetBtn">
+                            <span>💀</span> GOD RESET
+                            <span class="profile-dropdown-hint">Erase everything</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Bar -->
+        <nav class="nav-bar">
+            <a href="#dashboard" class="nav-item active" data-page="dashboard">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Dashboard</span>
+                <span class="nav-jp">ホーム</span>
+            </a>
+            <a href="#quests" class="nav-item" data-page="quests">
+                <span class="nav-icon">⚔️</span>
+                <span class="nav-label">Quests</span>
+                <span class="nav-jp">クエスト</span>
+            </a>
+            <a href="#rewards" class="nav-item" data-page="rewards">
+                <span class="nav-icon">🎁</span>
+                <span class="nav-label">Rewards</span>
+                <span class="nav-jp">報酬</span>
+            </a>
+
+            <a href="#habits" class="nav-item" data-page="habits">
+                <span class="nav-icon">🔥</span>
+                <span class="nav-label">Habits</span>
+                <span class="nav-jp">毎日の習慣</span>
+            </a>
+            <a href="#gates" class="nav-item" data-page="gates">
+                <span class="nav-icon">🚪</span>
+                <span class="nav-label">Gates</span>
+                <span class="nav-jp">ゲート</span>
+            </a>
+            <a href="#manual" class="nav-item" data-page="manual">
+                <span class="nav-icon">📖</span>
+                <span class="nav-label">Manual</span>
+                <span class="nav-jp">マニュアル</span>
+            </a>
+        </nav>
+
+        <!-- Page Container -->
+        <main class="page-container">
+            <!-- ========== DASHBOARD PAGE ========== -->
+            <section id="page-dashboard" class="page active">
+                <div class="dashboard-grid">
+                    <!-- PLAYER Column -->
+                    <div class="dash-column player-column">
+                        <h2 class="column-title title-gradient">PLAYER</h2>
+                        <div class="player-card glass-panel">
+                            <div class="player-avatar">
+                                <div class="avatar-frame" id="avatarFrame" title="Click to change profile picture" style="cursor:pointer;">
+                                    <img id="playerAvatarImg" src="" style="width:100%;height:100%;object-fit:cover;display:none;">
+                                    <div class="avatar-placeholder" id="playerAvatarDisplay">
+                                        <svg viewBox="0 0 120 120" class="avatar-svg">
+                                            <defs>
+                                                <linearGradient id="avatarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                    <stop offset="0%" style="stop-color:#4a9eff;stop-opacity:0.8" />
+                                                    <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:0.8" />
+                                                </linearGradient>
+                                            </defs>
+                                            <circle cx="60" cy="40" r="25" fill="url(#avatarGrad)"/>
+                                            <ellipse cx="60" cy="100" rx="40" ry="25" fill="url(#avatarGrad)"/>
+                                        </svg>
+                                    </div>
+                                    <input type="file" id="avatarUpload" accept="image/*" style="display:none;">
+                                </div>
+                            </div>
+                            <div class="player-info">
+                                <div class="player-name-display">
+                                    <span class="icon">👤</span>
+                                    <span id="playerName" contenteditable="false">Hunter</span>
+                                    <button id="editNameBtn" class="btn-icon" title="Edit name">✏️</button>
+                                </div>
+                                <div class="player-title" id="playerTitle">Level 1 ⚔️ | The Awakening</div>
+                                <div class="player-rank">Rank: <span id="playerRank" class="rank-text">E-Rank Hunter</span> ⭐</div>
+                            </div>
+                            <div class="xp-section">
+                                <div class="xp-bar-container">
+                                    <div class="xp-bar">
+                                        <div id="xpBarFill" class="xp-bar-fill" style="width: 0%"></div>
+                                    </div>
+                                    <span id="xpText" class="xp-text">0/100 XP</span>
+                                </div>
+                                <p class="xp-needed">You require <span id="xpNeeded" class="highlight-red">100 XP</span> to complete this level!</p>
+                                <p class="stat-line">XP earned : <span id="totalXP" class="highlight-blue">0 XP</span></p>
+                                <p class="stat-line">Gold earned 💰 : <span id="totalGold" class="highlight-gold">0 Credits</span></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STATISTICS Column -->
+                    <div class="dash-column stats-column">
+                        <h2 class="column-title title-gradient">STATISTICS</h2>
+                        <p class="stats-quote">"THE SYSTEM USED ME, AND I USE THE SYSTEM"</p>
+                        <div class="radar-chart-container glass-panel">
+                            <canvas id="radarChart" width="400" height="400"></canvas>
+                        </div>
+                        <p style="text-align:center; font-size:0.75rem; color:var(--text-muted); margin-top:8px;">Stats auto-calculated from your activity</p>
+                    </div>
+
+                    <!-- SYSTEM Column -->
+                    <div class="dash-column system-column">
+                        <h2 class="column-title title-gradient">SYSTEM</h2>
+                        <div class="system-panel glass-panel">
+                            <div class="system-header">
+                                <span class="system-gear">⚙️</span>
+                                <span class="system-title">The System</span>
+                            </div>
+                            <div id="systemMessages" class="system-messages">
+                                <!-- Dynamic system messages -->
+                            </div>
+                        </div>
+                        <div class="daily-log glass-panel">
+                            <div class="daily-log-header">
+                                <label class="daily-login-checkbox" id="dailyLoginCheck" style="display:flex; align-items:center; gap:10px; cursor:pointer; user-select:none;">
+                                    <input type="checkbox" id="dailyLoginCheckbox" style="width:20px; height:20px; accent-color: var(--blue-400); cursor:pointer;">
+                                    <span style="font-weight:600;">Daily Log</span>
+                                </label>
+                            </div>
+                            <div id="dailyLogContent" class="daily-log-content">
+                                <p class="log-entry">Welcome, Hunter. Begin your journey.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== QUESTS PAGE ========== -->
+            <section id="page-quests" class="page">
+                <h1 class="page-title title-gradient">Quests</h1>
+                <div class="quest-tabs">
+                    <button class="tab-btn active" data-tab="today">🔵 Today</button>
+                    <button class="tab-btn" data-tab="completed">✅ Completed</button>
+                </div>
+
+                <!-- Daily Gym Tasks Panel (mandatory) -->
+                <div id="dailyGymPanel" class="daily-gym-panel"></div>
+
+                <div class="quests-layout">
+                    <div class="quests-board">
+                        <div class="quest-toolbar">
+                            <button id="addQuestBtn" class="btn btn-primary btn-glow">+ New Quest</button>
+                        </div>
+                        <div id="questGrid" class="quest-grid">
+                            <!-- Quest cards rendered here -->
+                        </div>
+                        <div id="completedQuests" class="quest-grid" style="display:none;">
+                            <!-- Completed quest cards -->
+                        </div>
+                    </div>
+                    <div class="pomodoro-panel glass-panel">
+                        <div class="pomo-tabs">
+                            <button class="pomo-tab active" data-pomo="work">Pomodoro</button>
+                            <button class="pomo-tab" data-pomo="short">Short Break</button>
+                            <button class="pomo-tab" data-pomo="long">Long Break</button>
+                        </div>
+                        <div class="pomo-display" id="pomoDisplay">50:00</div>
+                        <div class="pomo-controls">
+                            <button id="pomoStart" class="btn btn-primary btn-glow">Start</button>
+                            <button id="pomoReset" class="btn btn-ghost">↺</button>
+                            <button id="pomoSettings" class="btn-icon">⚙️</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Add Quest Modal -->
+                <div id="questModal" class="modal-overlay" style="display:none;">
+                    <div class="modal quest-form-modal">
+                        <h2>⚔️ Create New Quest</h2>
+                        <form id="questForm">
+                            <div class="form-group">
+                                <label>Quest Name</label>
+                                <input type="text" id="questName" required placeholder="Enter quest name...">
+                            </div>
+                            <div class="gym-quest-suggestions">
+                                <label>💪 Quick Gym Quests <span style="font-weight:400;color:var(--text-muted);">(click to fill)</span></label>
+                                <div id="gymSuggestionBtns" class="gym-suggestion-grid"></div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>From</label>
+                                    <input type="time" id="questFrom">
+                                </div>
+                                <div class="form-group">
+                                    <label>To</label>
+                                    <input type="time" id="questTo">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Difficulty</label>
+                                <select id="questDifficulty">
+                                    <option value="E">E-Rank (Easy)</option>
+                                    <option value="D">D-Rank</option>
+                                    <option value="C" selected>C-Rank (Normal)</option>
+                                    <option value="B">B-Rank</option>
+                                    <option value="A">A-Rank</option>
+                                    <option value="S">S-Rank (Legendary)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Deadline (hours)</label>
+                                <input type="number" id="questDeadline" value="4" min="1" max="24">
+                            </div>
+                            <div class="quest-preview">
+                                <p>Rewards: <span id="previewXP" class="highlight-blue">50 XP</span> + <span id="previewGold" class="highlight-gold">30 Credits</span></p>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-glow">Create Quest</button>
+                                <button type="button" id="cancelQuest" class="btn btn-ghost">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== REWARDS PAGE ========== -->
+            <section id="page-rewards" class="page">
+                <h1 class="page-title title-gradient">Reward Centre</h1>
+                <div class="rewards-layout">
+                    <div class="rewards-shop">
+                        <div class="rewards-tabs">
+                            <button class="tab-btn active" data-tab="available">🎁 Rewards</button>
+                            <button class="tab-btn" data-tab="claimed">🏆 Claimed Rewards</button>
+                        </div>
+                        <div class="rewards-toolbar">
+                            <div class="gold-display">Available Gold: <span id="rewardsGold" class="highlight-gold">0</span></div>
+                            <button id="addRewardBtn" class="btn btn-primary btn-glow">+ Add Reward</button>
+                        </div>
+                        <div id="rewardGrid" class="reward-grid">
+                            <!-- Reward cards rendered here -->
+                        </div>
+                        <div id="claimedRewards" class="reward-grid" style="display:none;">
+                            <!-- Claimed reward cards -->
+                        </div>
+                    </div>
+                    <div class="task-log glass-panel">
+                        <h3>🕐 Task Log</h3>
+                        <div id="taskLogGrid" class="task-log-grid">
+                            <!-- Completed task log entries -->
+                        </div>
+                    </div>
+                </div>
+                <!-- Add Reward Modal -->
+                <div id="rewardFormModal" class="modal-overlay" style="display:none;">
+                    <div class="modal">
+                        <h2>🎁 Add Custom Reward</h2>
+                        <form id="rewardForm">
+                            <div class="form-group">
+                                <label>Reward Name</label>
+                                <input type="text" id="rewardName" required placeholder="e.g. Watch 1 Episode">
+                            </div>
+                            <div class="form-group">
+                                <label>Gold Required</label>
+                                <input type="number" id="rewardCost" required min="1" value="50">
+                            </div>
+                            <div class="form-group">
+                                <label>Icon (emoji)</label>
+                                <input type="text" id="rewardIcon" value="🎮" maxlength="4">
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-glow">Add Reward</button>
+                                <button type="button" id="cancelReward" class="btn btn-ghost">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+
+            <!-- ========== HABITS PAGE ========== -->
+            <section id="page-habits" class="page">
+                <h1 class="page-title title-gradient">Habit Tracker</h1>
+                <div class="habits-layout">
+                    <div class="habits-left">
+                        <div class="habits-view-tabs">
+                            <button class="tab-btn active" data-tab="agenda">📅 Agenda</button>
+                            <button class="tab-btn" data-tab="settings">⚙️ Settings</button>
+                        </div>
+                        <div class="habits-toolbar">
+                            <button id="addHabitBtn" class="btn btn-primary btn-glow">+ New Habit</button>
+                        </div>
+                        <div id="habitGrid" class="habit-grid">
+                            <!-- Habit cards with heatmaps -->
+                        </div>
+                        <div id="habitSettings" style="display:none;">
+                            <!-- Habit settings panel -->
+                        </div>
+                    </div>
+                    <div class="habit-goals glass-panel">
+                        <h3>🎯 Habit Goals</h3>
+                        <div id="habitGoalsList" class="habit-goals-list">
+                            <!-- Habit goals with win/lose tracking -->
+                        </div>
+                    </div>
+                </div>
+                <!-- Add Habit Modal -->
+                <div id="habitModal" class="modal-overlay" style="display:none;">
+                    <div class="modal">
+                        <h2>🔥 Add New Habit</h2>
+                        <form id="habitForm">
+                            <div class="form-group">
+                                <label>Habit Name</label>
+                                <input type="text" id="habitName" required placeholder="e.g. Workout">
+                            </div>
+                            <div class="form-group">
+                                <label>Icon (emoji)</label>
+                                <input type="text" id="habitIcon" value="💪" maxlength="4">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>XP Reward</label>
+                                    <input type="number" id="habitXP" value="20" min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label>Gold Reward</label>
+                                    <input type="number" id="habitGold" value="10" min="1">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>XP Penalty (miss)</label>
+                                    <input type="number" id="habitXPPenalty" value="30" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label>Gold Penalty (miss)</label>
+                                    <input type="number" id="habitGoldPenalty" value="20" min="0">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Goal (days)</label>
+                                <input type="number" id="habitGoalDays" value="30" min="7">
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-glow">Create Habit</button>
+                                <button type="button" id="cancelHabit" class="btn btn-ghost">Cancel</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== GATES (BOSS) PAGE ========== -->
+            <section id="page-gates" class="page">
+                <h1 class="page-title title-gradient" id="gatesBossTitle">THE GATES</h1>
+                <div class="gates-energy-bar">
+                    <div class="energy-line"></div>
+                </div>
+                <div class="gates-layout">
+                    <div class="gate-pillar glass-panel" id="leftGatePillar">
+                        <div class="gate-rank">GATE DORMANT</div>
+                        <div class="gate-boss-name">AWAITING...</div>
+                    </div>
+                    <div class="gate-center">
+                        <div class="boss-card glass-panel" id="currentBossCard">
+                            <!-- Dynamic gate content -->
+                        </div>
+                        <div class="boss-system glass-panel" id="bossSystemPanel">
+                            <!-- Dynamic system messages -->
+                        </div>
+                    </div>
+                    <div class="gate-pillar glass-panel" id="rightGatePillar">
+                        <div class="gate-rank">GATE DORMANT</div>
+                        <div class="gate-boss-name">AWAITING...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========== MANUAL PAGE ========== -->
+            <section id="page-manual" class="page">
+                <h1 class="page-title title-gradient">HUNTER'S MANUAL</h1>
+                <p class="manual-subtitle">システムガイド — System Guide</p>
+
+                <div class="manual-layout">
+                    <div class="manual-tabs">
+                        <button class="manual-tab active" data-section="ranks">⭐ Ranks</button>
+                        <button class="manual-tab" data-section="quests">⚔️ Quests</button>
+                        <button class="manual-tab" data-section="habits">🔥 Habits</button>
+                        <button class="manual-tab" data-section="bosses">🚪 Gates</button>
+                        <button class="manual-tab" data-section="economy">💰 Economy</button>
+                    </div>
+
+                    <!-- RANKS SECTION -->
+                    <div id="manual-ranks" class="manual-section active">
+                        <div class="manual-card">
+                            <h3>⭐ Rank Progression</h3>
+                            <p>As you earn XP and level up, your Hunter Rank evolves. Each rank unlocks new titles and proves your dedication.</p>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr><th>Rank</th><th>Levels</th><th>Title</th><th>Unlocks</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="rank-name rank-e">E-Rank Hunter</td><td>1 – 10</td><td>The Awakening</td><td>Basic quests, habits, E-Rank Gates</td></tr>
+                                    <tr><td class="rank-name rank-d">D-Rank Hunter</td><td>11 – 25</td><td>The Rising</td><td>D-Rank Gates</td></tr>
+                                    <tr><td class="rank-name rank-c">C-Rank Hunter</td><td>26 – 45</td><td>The Warrior</td><td>C-Rank Gates, streak multipliers</td></tr>
+                                    <tr><td class="rank-name rank-b">B-Rank Hunter</td><td>46 – 70</td><td>The Elite</td><td>B-Rank Gates</td></tr>
+                                    <tr><td class="rank-name rank-a">A-Rank Hunter</td><td>71 – 100</td><td>The Legend</td><td>A-Rank Gates</td></tr>
+                                    <tr><td class="rank-name rank-s">S-Rank Hunter</td><td>101 – 140</td><td>The Sovereign</td><td>S-Rank Gates</td></tr>
+                                    <tr><td class="rank-name" style="color:#60a5fa;">National Level</td><td>141 – 180</td><td>The Nation's Might</td><td>Higher-rank gates more frequent</td></tr>
+                                    <tr><td class="rank-name" style="color:#34d399;">Special Authority</td><td>181 – 230</td><td>The Authority</td><td>Rare boss encounters</td></tr>
+                                    <tr><td class="rank-name" style="color:#a855f7;">Monarch</td><td>231 – 300</td><td>The Ruler</td><td>Legendary tier</td></tr>
+                                    <tr><td class="rank-name" style="color:#a855f7;">Shadow Monarch</td><td>301 – 400</td><td>The Shadow King</td><td>Master of shadows</td></tr>
+                                    <tr><td class="rank-name" style="color:#fbbf24;">Absolute Being</td><td>401 – 500</td><td>Beyond Mortality</td><td>Transcends the system</td></tr>
+                                    <tr><td class="rank-name" style="color:#f97316;">Celestial</td><td>501 – 650</td><td>The Cosmic</td><td>Cosmic power</td></tr>
+                                    <tr><td class="rank-name" style="color:#ef4444;">Transcendent</td><td>651 – 850</td><td>Beyond The System</td><td>Reality bends</td></tr>
+                                    <tr><td class="rank-name" style="color:#ec4899;">Architect</td><td>851 – 999</td><td>The Creator</td><td>Shape the world</td></tr>
+                                    <tr><td class="rank-name" style="color:#ffffff; text-shadow:0 0 10px #fff;">???</td><td>1000+</td><td>The Unknown</td><td>What lies beyond?</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>📊 XP Curve</h3>
+                            <p>Each level requires progressively more XP to complete:</p>
+                            <div class="formula">XP Required = 100 × 1.15 ^ (level - 1)</div>
+                            <ul class="info-list">
+                                <li><span class="il-icon">📌</span> Level 1 → 2: 100 XP</li>
+                                <li><span class="il-icon">📌</span> Level 5 → 6: 175 XP</li>
+                                <li><span class="il-icon">📌</span> Level 10 → 11: 352 XP</li>
+                                <li><span class="il-icon">📌</span> Level 25 → 26: 3,292 XP</li>
+                                <li><span class="il-icon">📌</span> Level 50 → 51: 108,366 XP</li>
+                            </ul>
+                            <div class="manual-highlight">💡 Complete quests, habits, and gate challenges to earn XP. Higher difficulty = more XP.</div>
+                        </div>
+                    </div>
+
+                    <!-- QUESTS SECTION -->
+                    <div id="manual-quests" class="manual-section">
+                        <div class="manual-card">
+                            <h3>⚔️ Quest System</h3>
+                            <p>Quests are your daily tasks. Create quests, set their difficulty, and earn XP + Gold upon completion.</p>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr><th>Difficulty</th><th>XP Reward</th><th>Gold Reward</th><th>Best For</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="rank-name rank-e">E-Rank (Easy)</td><td>20 XP</td><td>10 Gold</td><td>Quick chores, 50 push-ups, light stretching</td></tr>
+                                    <tr><td class="rank-name rank-d">D-Rank</td><td>40 XP</td><td>20 Gold</td><td>Short study sessions, 3 km run, core workout</td></tr>
+                                    <tr><td class="rank-name rank-c">C-Rank (Normal)</td><td>60 XP</td><td>35 Gold</td><td>Assignments, full gym session, 5 km run</td></tr>
+                                    <tr><td class="rank-name rank-b">B-Rank</td><td>100 XP</td><td>60 Gold</td><td>Long study sessions, heavy leg day, 100 push-up challenge</td></tr>
+                                    <tr><td class="rank-name rank-a">A-Rank</td><td>150 XP</td><td>100 Gold</td><td>Major projects, 10 km run, full body gym (90 min)</td></tr>
+                                    <tr><td class="rank-name rank-s">S-Rank (Legendary)</td><td>250 XP</td><td>200 Gold</td><td>Life-changing challenges, deadlift PR, body transformation</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>⏱️ Pomodoro Timer</h3>
+                            <ul class="info-list">
+                                <li><span class="il-icon">🍅</span> <strong>Pomodoro:</strong> 50 minutes of focused work</li>
+                                <li><span class="il-icon">☕</span> <strong>Short Break:</strong> 5 minutes to recharge</li>
+                                <li><span class="il-icon">🌿</span> <strong>Long Break:</strong> 15 minutes after several rounds</li>
+                            </ul>
+                            <div class="manual-highlight">💡 Use the Pomodoro timer alongside quests to maximize focus and productivity.</div>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>⚠️ Quest Rules</h3>
+                            <ul class="info-list">
+                                <li><span class="il-icon">✅</span> Complete a quest to earn its full XP and Gold reward</li>
+                                <li><span class="il-icon">❌</span> Failing a quest deducts 50% XP + 30% Gold as penalty</li>
+                                <li><span class="il-icon">🔁</span> You can create unlimited quests per day</li>
+                                <li><span class="il-icon">⏰</span> Set deadlines in hours to track urgency</li>
+                                <li><span class="il-icon">💪</span> Use the <strong>Quick Gym Quests</strong> button grid to auto-fill popular exercises</li>
+                            </ul>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>⚡ Daily Gym Tasks (Mandatory)</h3>
+                            <p>Every day, you must complete a set of <strong>mandatory gym exercises</strong>. These reset at midnight.</p>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr><th>Exercise</th><th>Amount</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>💪 Push-ups</td><td>50 reps</td></tr>
+                                    <tr><td>🦵 Squats</td><td>50 reps</td></tr>
+                                    <tr><td>🔥 Sit-ups</td><td>30 reps</td></tr>
+                                    <tr><td>🤸 Lunges</td><td>20 each leg</td></tr>
+                                    <tr><td>⏱️ Plank</td><td>1 minute</td></tr>
+                                    <tr><td>🏃 Cardio</td><td>10 minutes</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="manual-highlight" style="border-color: var(--red-400); background: rgba(239,68,68,0.08);">
+                                ⚠️ <strong>PENALTY:</strong> Missing daily gym tasks = <strong>-200 XP</strong> and <strong>-100 Gold</strong> applied on next login!
+                            </div>
+                            <div class="manual-highlight">
+                                🏆 <strong>REWARD:</strong> Completing all tasks = <strong>+100 XP</strong> and <strong>+50 Gold</strong> bonus!
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HABITS SECTION -->
+                    <div id="manual-habits" class="manual-section">
+                        <div class="manual-card">
+                            <h3>🔥 Habit Tracker</h3>
+                            <p>Habits are recurring daily tasks. Build streaks, earn daily rewards, and complete long-term goals.</p>
+                            <ul class="info-list">
+                                <li><span class="il-icon">📅</span> Each habit shows a <strong>calendar</strong> — green ✅ for done, red ❌ for missed</li>
+                                <li><span class="il-icon">🔥</span> <strong>Streaks</strong> track consecutive days completed</li>
+                                <li><span class="il-icon">💰</span> Each check-in earns the habit's XP and Gold reward</li>
+                                <li><span class="il-icon">⚡</span> Breaking a streak applies the XP and Gold penalty</li>
+                            </ul>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>☠️ Miss Limit & Auto-Drop</h3>
+                            <div class="manual-highlight warning">⚠️ Each habit has a <strong>miss limit of 15%</strong> of its goal days (minimum 2 misses allowed). Exceed it and the habit is <strong>DROPPED</strong> with a 3× penalty!</div>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr><th>Goal Days</th><th>Allowed Misses</th><th>Fail Penalty</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>7 days</td><td>2 misses</td><td>3× daily penalty</td></tr>
+                                    <tr><td>14 days</td><td>2 misses</td><td>3× daily penalty</td></tr>
+                                    <tr><td>30 days</td><td>4 misses</td><td>3× daily penalty</td></tr>
+                                    <tr><td>60 days</td><td>9 misses</td><td>3× daily penalty</td></tr>
+                                    <tr><td>90 days</td><td>13 misses</td><td>3× daily penalty</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>🏆 Streak Milestones</h3>
+                            <p>Hit these streak milestones on any habit for bonus rewards:</p>
+                            <ul class="info-list">
+                                <li><span class="il-icon">7️⃣</span> <strong>7 days:</strong> +35 XP, +21 Gold</li>
+                                <li><span class="il-icon">1️⃣</span> <strong>14 days:</strong> +70 XP, +42 Gold</li>
+                                <li><span class="il-icon">3️⃣</span> <strong>30 days:</strong> +150 XP, +90 Gold</li>
+                                <li><span class="il-icon">6️⃣</span> <strong>60 days:</strong> +300 XP, +180 Gold</li>
+                                <li><span class="il-icon">9️⃣</span> <strong>90 days:</strong> +450 XP, +270 Gold</li>
+                            </ul>
+                            <div class="manual-highlight gold">🎁 Completing a habit's full goal gives a bonus of <strong>goalDays × 10 XP</strong> and <strong>goalDays × 5 Gold</strong>!</div>
+                        </div>
+                    </div>
+
+                    <div id="manual-bosses" class="manual-section">
+                        <div class="manual-card">
+                            <h3>🚪 Random Gate System</h3>
+                            <p>Gates no longer follow a fixed order. They <strong>spawn randomly</strong> based on your level and luck!</p>
+                            <div class="manual-highlight">💡 Gates appear with a limited-time <strong>acceptance window</strong>. If you don't accept in time, the gate vanishes and a new one spawns after a cooldown.</div>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>⏰ Gate Lifecycle</h3>
+                            <ul class="info-list">
+                                <li><span class="il-icon">🌀</span> <strong>Waiting:</strong> No gate active — the system is generating the next one</li>
+                                <li><span class="il-icon">🚪</span> <strong>Spawned:</strong> A gate appears with a 2-3 day acceptance window</li>
+                                <li><span class="il-icon">⚔️</span> <strong>In Progress:</strong> You accepted — complete daily check-ins to defeat the boss</li>
+                                <li><span class="il-icon">🏆</span> <strong>Defeated:</strong> Boss down! Rewards earned, cooldown starts</li>
+                                <li><span class="il-icon">💀</span> <strong>Vanished:</strong> You missed the window — gate disappears</li>
+                            </ul>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>📊 Spawn Intervals</h3>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr><th>Gate Rank</th><th>Cooldown</th><th>Window</th><th>Boss Duration</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td class="rank-name rank-e">E-Rank</td><td>3 – 5 days</td><td>3 days</td><td>2 – 3 days</td></tr>
+                                    <tr><td class="rank-name rank-d">D-Rank</td><td>5 – 8 days</td><td>3 days</td><td>3 – 4 days</td></tr>
+                                    <tr><td class="rank-name rank-c">C-Rank</td><td>7 – 12 days</td><td>3 days</td><td>5 – 7 days</td></tr>
+                                    <tr><td class="rank-name rank-b">B-Rank</td><td>10 – 15 days</td><td>2 days</td><td>7 – 10 days</td></tr>
+                                    <tr><td class="rank-name rank-a">A-Rank</td><td>14 – 21 days</td><td>2 days</td><td>10 – 14 days</td></tr>
+                                    <tr><td class="rank-name rank-s">S-Rank</td><td>21 – 30 days</td><td>2 days</td><td>21 – 30 days</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>👹 Boss Pool (25+ Bosses)</h3>
+                            <p>Bosses are drawn from a pool of <strong>25+</strong> unique monsters. Higher player level = higher rank gates appear more often.</p>
+                            <div class="boss-grid">
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">👹</span><span class="boss-name">Goblin King</span><span class="boss-rank-badge rank-e">E</span></div><div class="boss-detail">2 days | 100 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🕷️</span><span class="boss-name">Cave Spider</span><span class="boss-rank-badge rank-e">E</span></div><div class="boss-detail">2 days | 80 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🟢</span><span class="boss-name">Slime Lord</span><span class="boss-rank-badge rank-e">E</span></div><div class="boss-detail">3 days | 120 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">💀</span><span class="boss-name">Skeleton Soldier</span><span class="boss-rank-badge rank-e">E</span></div><div class="boss-detail">2 days | 90 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🐺</span><span class="boss-name">Lycan Alpha</span><span class="boss-rank-badge rank-d">D</span></div><div class="boss-detail">4 days | 200 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">👺</span><span class="boss-name">Orc Chieftain</span><span class="boss-rank-badge rank-d">D</span></div><div class="boss-detail">3 days | 180 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🐍</span><span class="boss-name">Shadow Serpent</span><span class="boss-rank-badge rank-c">C</span></div><div class="boss-detail">7 days | 500 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">⚔️</span><span class="boss-name">Demon Knight</span><span class="boss-rank-badge rank-c">C</span></div><div class="boss-detail">5 days | 400 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🗿</span><span class="boss-name">Iron Golem</span><span class="boss-rank-badge rank-b">B</span></div><div class="boss-detail">10 days | 1000 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🐲</span><span class="boss-name">Hydra</span><span class="boss-rank-badge rank-b">B</span></div><div class="boss-detail">8 days | 900 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🐉</span><span class="boss-name">Dragon Lord</span><span class="boss-rank-badge rank-a">A</span></div><div class="boss-detail">14 days | 2000 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">😈</span><span class="boss-name">Demon King</span><span class="boss-rank-badge rank-a">A</span></div><div class="boss-detail">12 days | 1800 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">👑</span><span class="boss-name">Shadow Monarch</span><span class="boss-rank-badge rank-s">S</span></div><div class="boss-detail">30 days | 5000 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">🔴</span><span class="boss-name">Antares</span><span class="boss-rank-badge rank-s">S</span></div><div class="boss-detail">21 days | 4000 Gold</div></div>
+                                <div class="boss-entry"><div class="boss-header"><span class="boss-emoji">✨</span><span class="boss-name">Absolute Being</span><span class="boss-rank-badge rank-s">S</span></div><div class="boss-detail">30 days | 6000 Gold</div></div>
+                            </div>
+                            <div class="manual-highlight" style="margin-top:12px;">💡 ...and many more! The full pool contains 25+ unique bosses. Defeated bosses can repeat after all of a rank's bosses are conquered.</div>
+                        </div>
+                    </div>
+
+                    <!-- ECONOMY / REWARDS SECTION -->
+                    <div id="manual-economy" class="manual-section">
+                        <div class="manual-card">
+                            <h3>💰 Gold Economy</h3>
+                            <p>Gold is your currency for claiming real-life rewards. Earn it through quests, habits, and gate victories. Spend it wisely.</p>
+                            <ul class="info-list">
+                                <li><span class="il-icon">⚔️</span> <strong>Quests:</strong> 10 – 200 Gold per quest (based on difficulty)</li>
+                                <li><span class="il-icon">🔥</span> <strong>Habits:</strong> Custom Gold per daily check-in</li>
+                                <li><span class="il-icon">📅</span> <strong>Daily Login:</strong> Gold scales with login count</li>
+                                <li><span class="il-icon">🚪</span> <strong>Gate Bosses:</strong> 100 – 5,000 Gold per boss defeated</li>
+                            </ul>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>🎁 Rewards Shop</h3>
+                            <p>Create custom rewards and set their Gold cost. When you've earned enough, claim them!</p>
+                            <ul class="info-list">
+                                <li><span class="il-icon">📺</span> Watch 1 Episode — 150 Gold</li>
+                                <li><span class="il-icon">🎮</span> Game for 30 mins — 50 Gold</li>
+                                <li><span class="il-icon">🕹️</span> Game for 1 hour — 100 Gold</li>
+                                <li><span class="il-icon">🍕</span> Snack Break — 30 Gold</li>
+                                <li><span class="il-icon">📱</span> Social Media Hour — 80 Gold</li>
+                                <li><span class="il-icon">🍔</span> Cheat Meal — <strong>500 Gold</strong> (earn it!)</li>
+                                <li><span class="il-icon">😴</span> Rest Day (No Gym) — <strong>300 Gold</strong></li>
+                            </ul>
+                            <div class="manual-highlight gold">🎁 You can add your own custom rewards with any Gold cost. The system is yours to shape!</div>
+                        </div>
+
+                        <div class="manual-card">
+                            <h3>🔥 Streak Multipliers</h3>
+                            <p>Maintaining a daily login streak boosts your rewards:</p>
+                            <table class="rank-table">
+                                <thead>
+                                    <tr><th>Streak</th><th>Multiplier</th><th>Effect</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>1 – 6 days</td><td>1.0×</td><td>No bonus</td></tr>
+                                    <tr><td>7 – 13 days</td><td>1.2×</td><td>20% boost</td></tr>
+                                    <tr><td>14 – 29 days</td><td>1.5×</td><td>50% boost</td></tr>
+                                    <tr><td>30+ days</td><td>2.0×</td><td>Double rewards!</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="manual-highlight">💡 Don't break your streak! Missing a day resets it to 0 and applies penalties.</div>
+                        </div>
+
+
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Scripts -->
+    <script src="js/storage.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/particles.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/quests.js"></script>
+    <script src="js/rewards.js"></script>
+
+    <script src="js/habits.js"></script>
+    <script src="js/gates.js"></script>
+    <script src="js/manual.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').then(reg => {
+                console.log('[PWA] Service Worker registered');
+                // Check for updates every 30 minutes
+                setInterval(() => reg.update(), 30 * 60 * 1000);
+            }).catch(err => console.log('[PWA] SW registration failed:', err));
+
+            // Listen for update messages from service worker
+            navigator.serviceWorker.addEventListener('message', (event) => {
+                if (event.data && event.data.type === 'SW_UPDATED') {
+                    // Show update notification
+                    if (typeof Engine !== 'undefined' && Engine.showToast) {
+                        Engine.showToast('🔄 App updated! Refresh to see changes.', 'info');
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

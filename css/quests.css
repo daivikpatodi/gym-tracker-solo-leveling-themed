@@ -1,0 +1,410 @@
+/* ==============================
+   Quests Page
+   ============================== */
+.quest-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    justify-content: center;
+}
+
+.quests-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    align-items: start;
+}
+
+.quest-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+}
+
+.quest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+/* Quest Card */
+.quest-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all var(--transition-normal);
+    animation: fadeIn 0.5s ease;
+}
+.quest-card:hover {
+    border-color: var(--purple-500);
+    box-shadow: var(--shadow-purple);
+    transform: translateY(-4px);
+}
+
+.quest-card-banner {
+    height: 100px;
+    background: linear-gradient(135deg, rgba(74, 158, 255, 0.3), rgba(124, 58, 237, 0.4));
+    position: relative;
+    overflow: hidden;
+}
+.quest-card-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 40%, rgba(10, 10, 26, 0.8) 100%);
+}
+.quest-card-banner .quest-emoji {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2.5rem;
+    z-index: 1;
+}
+
+.quest-card-body {
+    padding: 16px;
+}
+.quest-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+.quest-card-title .quest-edit-icon {
+    color: var(--purple-400);
+}
+
+.difficulty-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+}
+.diff-E { background: rgba(34, 197, 94, 0.2); color: var(--green-400); border: 1px solid var(--green-500); }
+.diff-D { background: rgba(74, 158, 255, 0.2); color: var(--blue-400); border: 1px solid var(--blue-500); }
+.diff-C { background: rgba(251, 191, 36, 0.2); color: var(--gold-400); border: 1px solid var(--gold-500); }
+.diff-B { background: rgba(249, 115, 22, 0.2); color: var(--orange-400); border: 1px solid var(--orange-500); }
+.diff-A { background: rgba(239, 68, 68, 0.2); color: var(--red-400); border: 1px solid var(--red-500); }
+.diff-S { background: rgba(124, 58, 237, 0.2); color: var(--purple-400); border: 1px solid var(--purple-500); }
+
+.quest-meta {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+}
+.quest-meta span {
+    font-weight: 600;
+}
+
+.quest-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-subtle);
+}
+.quest-actions .btn {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+}
+
+/* Completed Quest Card */
+.quest-card.completed {
+    opacity: 0.7;
+    border-color: var(--green-500);
+}
+.quest-card.completed .quest-card-banner {
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(34, 197, 94, 0.3));
+}
+.quest-completed-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--green-400);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* Pomodoro Panel */
+.pomodoro-panel {
+    padding: 24px;
+    text-align: center;
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.15), rgba(236, 72, 153, 0.1));
+    border-color: var(--purple-500);
+    position: sticky;
+    top: 120px;
+}
+
+.pomo-tabs {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+.pomo-tab {
+    padding: 6px 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    font-family: var(--font-body);
+}
+.pomo-tab:hover {
+    border-color: var(--purple-400);
+    color: var(--text-primary);
+}
+.pomo-tab.active {
+    background: var(--purple-500);
+    color: #fff;
+    border-color: var(--purple-500);
+}
+
+.pomo-display {
+    font-family: var(--font-display);
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 24px;
+    text-shadow: 0 0 30px var(--purple-glow);
+}
+
+.pomo-controls {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+}
+.pomo-controls .btn {
+    min-width: 100px;
+}
+
+/* Quest Form Modal */
+.quest-form-modal {
+    max-width: 520px;
+}
+.quest-preview {
+    padding: 12px;
+    background: rgba(74, 158, 255, 0.08);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    margin-top: 12px;
+    font-size: 0.9rem;
+}
+
+/* Gym Quest Suggestions */
+.gym-quest-suggestions {
+    margin-top: 8px;
+}
+.gym-quest-suggestions label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+}
+.gym-suggestion-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 140px;
+    overflow-y: auto;
+    padding: 8px;
+    background: rgba(0,0,0,0.2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+}
+.gym-sug-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    font-family: var(--font-body);
+    white-space: nowrap;
+}
+.gym-sug-btn:hover {
+    transform: scale(1.05);
+    color: var(--text-primary);
+}
+.gym-sug-btn.diff-E { border-color: var(--green-500); }
+.gym-sug-btn.diff-E:hover { background: rgba(34, 197, 94, 0.2); color: var(--green-400); }
+.gym-sug-btn.diff-D { border-color: var(--blue-500); }
+.gym-sug-btn.diff-D:hover { background: rgba(74, 158, 255, 0.2); color: var(--blue-400); }
+.gym-sug-btn.diff-C { border-color: var(--gold-500); }
+.gym-sug-btn.diff-C:hover { background: rgba(251, 191, 36, 0.2); color: var(--gold-400); }
+.gym-sug-btn.diff-B { border-color: var(--orange-500); }
+.gym-sug-btn.diff-B:hover { background: rgba(249, 115, 22, 0.2); color: var(--orange-400); }
+.gym-sug-btn.diff-A { border-color: var(--red-500); }
+.gym-sug-btn.diff-A:hover { background: rgba(239, 68, 68, 0.2); color: var(--red-400); }
+.gym-sug-btn.diff-S { border-color: var(--purple-500); }
+.gym-sug-btn.diff-S:hover { background: rgba(124, 58, 237, 0.2); color: var(--purple-400); }
+
+@media (max-width: 900px) {
+    .quests-layout {
+        grid-template-columns: 1fr;
+    }
+    .pomodoro-panel {
+        position: static;
+    }
+}
+
+/* ==============================
+   Daily Gym Tasks Panel
+   ============================== */
+.daily-gym-panel {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(249, 115, 22, 0.08));
+    border: 2px solid rgba(239, 68, 68, 0.4);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-bottom: 24px;
+    animation: fadeIn 0.4s ease;
+}
+
+.daily-gym-header {
+    margin-bottom: 16px;
+}
+
+.daily-gym-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+.daily-gym-title span:first-child {
+    font-size: 1.4rem;
+}
+.daily-gym-title h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--red-400);
+    text-transform: uppercase;
+}
+.daily-gym-count {
+    background: rgba(239, 68, 68, 0.2);
+    color: var(--red-400);
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.daily-gym-penalty-warn {
+    font-size: 0.75rem;
+    color: var(--orange-400);
+    opacity: 0.9;
+}
+
+.daily-gym-tasks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.daily-gym-task {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    user-select: none;
+}
+.daily-gym-task:hover {
+    border-color: var(--red-400);
+    background: rgba(239, 68, 68, 0.08);
+}
+.daily-gym-task.done {
+    border-color: var(--green-500);
+    background: rgba(34, 197, 94, 0.08);
+    opacity: 0.8;
+}
+.daily-gym-task.done .daily-gym-name {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+.daily-gym-check {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border-subtle);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    transition: all var(--transition-fast);
+}
+.daily-gym-check.checked {
+    background: var(--green-500);
+    border-color: var(--green-500);
+    color: #fff;
+}
+
+.daily-gym-emoji {
+    font-size: 1.2rem;
+}
+.daily-gym-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.daily-gym-progress {
+    margin-bottom: 12px;
+}
+.daily-gym-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.daily-gym-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red-500), var(--orange-400));
+    border-radius: 3px;
+    transition: width 0.5s ease;
+}
+.daily-gym-fill.complete {
+    background: linear-gradient(90deg, var(--green-500), var(--green-400));
+}
+
+.daily-gym-claim {
+    width: 100%;
+    margin-top: 4px;
+    font-size: 0.95rem;
+    animation: pulse 2s infinite;
+}
+
+.daily-gym-done-badge {
+    text-align: center;
+    color: var(--green-400);
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 8px;
+    background: rgba(34, 197, 94, 0.1);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--green-500);
+}
