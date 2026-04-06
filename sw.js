@@ -3,11 +3,10 @@
    ============================== */
 
 // 🔑 CHANGE THIS VERSION when you update files → triggers update on phones
-const CACHE_VERSION = 'sl-v1.0';
+const CACHE_VERSION = 'sl-v1.3';
 
 const ASSETS_TO_CACHE = [
     '/',
-    '/index.html',
     '/manifest.json',
     '/css/variables.css',
     '/css/base.css',

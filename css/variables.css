@@ -77,9 +77,13 @@
   --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.4);
 
   /* Fonts */
-  --font-heading: "Orbitron", "Rajdhani", sans-serif;
-  --font-body: "Inter", "Rajdhani", sans-serif;
+  --font-heading: "Orbitron", "Space Grotesk", sans-serif;
+  --font-body: "Space Grotesk", "Inter", sans-serif;
   --font-display: "Orbitron", monospace;
+
+  /* Theme Primary */
+  --primary: #9d00ff;
+  --hunter-blue: #00f0ff;
 
   /* Sizes */
   --radius-sm: 6px;

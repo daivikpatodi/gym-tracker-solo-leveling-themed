@@ -45,6 +45,14 @@ const App = {
                 if (page) this.navigateTo(page);
             });
         });
+
+        // Dashboard nav grid cards
+        document.querySelectorAll('.dash-nav-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const page = card.dataset.nav;
+                if (page) this.navigateTo(page);
+            });
+        });
     },
 
     navigateTo(page) {

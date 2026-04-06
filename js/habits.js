@@ -2,7 +2,7 @@
    Habits & Calendar Page Logic
    ============================== */
 const Habits = {
-    GYM_REST_DAYS_PER_MONTH: 6,
+    REST_DAYS_PER_MONTH: 6,
 
     init() {
         this.ensureDefaultGymHabit();
@@ -70,37 +70,10 @@ const Habits = {
                 } else {
                     document.getElementById('habitGrid').style.display = 'none';
                     document.getElementById('habitSettings').style.display = 'block';
+                    Habits.renderHabitSettings();
                 }
             });
         });
-    },
-
-    /* ---- Miss Limit: 15% of goal days, min 2 ---- */
-    getMaxMisses(goalDays) {
-        return Math.max(2, Math.ceil(goalDays * 0.15));
-    },
-
-    /* ---- Count missed days since habit creation ---- */
-    countMissedDays(habit) {
-        const created = new Date(habit.createdAt);
-        const today = new Date();
-        created.setHours(0, 0, 0, 0);
-        today.setHours(0, 0, 0, 0);
-
-        let missed = 0;
-        const cursor = new Date(created);
-        cursor.setDate(cursor.getDate() + 1);
-
-        while (cursor < today) {
-            const dateStr = cursor.toDateString();
-            // Skip excused days (gym closed / rest)
-            const isExcused = habit.excusedDays && habit.excusedDays[dateStr];
-            if (!habit.completionLog[dateStr] && !isExcused) {
-                missed++;
-            }
-            cursor.setDate(cursor.getDate() + 1);
-        }
-        return missed;
     },
 
     /* ---- Add Habit ---- */
@@ -244,14 +217,18 @@ const Habits = {
             return;
         }
 
-        // Check monthly rest day limit
+        // Check monthly rest day limit (base + bonus)
         const now = new Date();
         const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        
         if (!habit.restDaysUsed) habit.restDaysUsed = {};
         const used = habit.restDaysUsed[monthKey] || 0;
+        
+        const bonusTokens = habit.bonusRestDays?.[monthKey] || 0;
+        const totalAllowed = this.REST_DAYS_PER_MONTH + bonusTokens;
 
-        if (used >= this.GYM_REST_DAYS_PER_MONTH) {
-            Engine.showToast(`❌ No rest days left this month! (${used}/${this.GYM_REST_DAYS_PER_MONTH} used)`, 'error');
+        if (used >= totalAllowed) {
+            Engine.showToast(`❌ No rest days left this month! (${used}/${totalAllowed} used)`, 'error');
             return;
         }
 
@@ -260,10 +237,30 @@ const Habits = {
         habit.restDaysUsed[monthKey] = used + 1;
         Storage.saveHabits(habits);
 
-        Engine.showToast(`😴 Rest day used (${used + 1}/${this.GYM_REST_DAYS_PER_MONTH} this month) — no penalty!`, 'info');
-        Storage.addLog({ type: 'gym_rest', message: `😴 ${habit.icon} Rest day taken (${used + 1}/${this.GYM_REST_DAYS_PER_MONTH} this month)` });
+        Engine.showToast(`😴 Rest day used (${used + 1}/${totalAllowed} this month) — no penalty!`, 'info');
+        Storage.addLog({ type: 'gym_rest', message: `😴 ${habit.icon} Rest day taken (${used + 1}/${totalAllowed} this month)` });
         this.renderHabits();
         this.renderGoals();
+    },
+
+    /* ---- Add a Bonus Rest Day ---- */
+    addBonusRestDay(id) {
+        const habits = Storage.getHabits();
+        const habit = habits.find(h => h.id === id);
+        if (!habit || habit.failed || habit.completed) return false;
+
+        const now = new Date();
+        const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        
+        if (!habit.bonusRestDays) habit.bonusRestDays = {};
+        habit.bonusRestDays[monthKey] = (habit.bonusRestDays[monthKey] || 0) + 1;
+        
+        Storage.saveHabits(habits);
+        Engine.showToast(`🎉 Extra rest day granted! You now have ${this.getRestDaysRemaining(habit)} left this month.`, 'success');
+        Storage.addLog({ type: 'gym_rest_bonus', message: `🎉 ${habit.icon} Bonus Rest Day acquired for this month!` });
+        this.renderHabits();
+        this.renderGoals();
+        return true;
     },
 
     /* ---- Get rest days remaining this month ---- */
@@ -271,7 +268,8 @@ const Habits = {
         const now = new Date();
         const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         const used = (habit.restDaysUsed && habit.restDaysUsed[monthKey]) || 0;
-        return this.GYM_REST_DAYS_PER_MONTH - used;
+        const bonus = (habit.bonusRestDays && habit.bonusRestDays[monthKey]) || 0;
+        return (this.REST_DAYS_PER_MONTH + bonus) - used;
     },
 
     /* ---- Check for missed days + auto-fail ---- */
@@ -288,49 +286,58 @@ const Habits = {
             created.setHours(0, 0, 0, 0);
             if (created >= today) return;
 
-            // Check yesterday for streak break
-            const yesterday = new Date(today);
-            yesterday.setDate(yesterday.getDate() - 1);
-            const yesterdayStr = yesterday.toDateString();
+            // Go through any dates that might not have been evaluated yet
+            let cursor = new Date(created);
+            cursor.setDate(cursor.getDate() + 1); // skip creation day
 
-            // Skip if yesterday was excused (gym closed or rest day)
-            const wasExcused = habit.excusedDays && habit.excusedDays[yesterdayStr];
+            while (cursor < today) {
+                const dateStr = cursor.toDateString();
+                const isExcused = habit.excusedDays && habit.excusedDays[dateStr];
 
-            if (yesterday > created && !habit.completionLog[yesterdayStr] && !wasExcused && habit.currentStreak > 0) {
-                habit.currentStreak = 0;
-                Engine.removeXP(habit.xpPenalty);
-                Engine.removeGold(habit.goldPenalty);
-                Storage.addLog({
-                    type: 'habit_missed',
-                    message: `${habit.icon} ${habit.name} streak broken! -${habit.xpPenalty} XP, -${habit.goldPenalty} Gold`
-                });
-                changed = true;
-            }
+                if (!habit.completionLog[dateStr] && !isExcused) {
+                    // This day was missed
+                    const monthKey = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`;
+                    if (!habit.restDaysUsed) habit.restDaysUsed = {};
+                    let usedThisMonth = habit.restDaysUsed[monthKey] || 0;
+                    const bonusTokens = habit.bonusRestDays?.[monthKey] || 0;
+                    const totalAllowed = this.REST_DAYS_PER_MONTH + bonusTokens;
 
-            // Check miss limit — auto-fail if exceeded
-            const missedDays = this.countMissedDays(habit);
-            const maxMisses = this.getMaxMisses(habit.goalDays);
+                    if (usedThisMonth < totalAllowed) {
+                        // Auto-excuse as a rest day
+                        if (!habit.excusedDays) habit.excusedDays = {};
+                        habit.excusedDays[dateStr] = 'rest';
+                        usedThisMonth++;
+                        habit.restDaysUsed[monthKey] = usedThisMonth;
+                        
+                        Storage.addLog({
+                            type: 'habit_rest_auto',
+                            message: `😴 Auto-used Rest Day for ${habit.icon} ${habit.name} (${usedThisMonth}/${totalAllowed} used this month) to save streak!`
+                        });
+                        changed = true;
+                    } else {
+                        // Failed to catch the miss (no rest days left)
+                        habit.currentStreak = 0;
+                        habit.failed = true;
 
-            if (missedDays > maxMisses) {
-                habit.failed = true;
-                habit.currentStreak = 0;
+                        const failPenaltyXP = habit.xpPenalty * 3;
+                        const failPenaltyGold = habit.goldPenalty * 3;
+                        Engine.removeXP(failPenaltyXP);
+                        Engine.removeGold(failPenaltyGold);
 
-                // Penalty for failing the habit completely
-                const failPenaltyXP = habit.xpPenalty * 3;
-                const failPenaltyGold = habit.goldPenalty * 3;
-                Engine.removeXP(failPenaltyXP);
-                Engine.removeGold(failPenaltyGold);
-
-                Engine.showPenalty(
-                    `Habit "${habit.name}" FAILED! Too many missed days (${missedDays}/${maxMisses} allowed).`,
-                    failPenaltyXP,
-                    failPenaltyGold
-                );
-                Storage.addLog({
-                    type: 'habit_failed',
-                    message: `💀 ${habit.icon} ${habit.name} DROPPED! Exceeded miss limit (${missedDays}/${maxMisses}). -${failPenaltyXP} XP, -${failPenaltyGold} Gold`
-                });
-                changed = true;
+                        Engine.showPenalty(
+                            `Habit "${habit.name}" FAILED! Exceeded ${totalAllowed} rest days this month.`,
+                            failPenaltyXP,
+                            failPenaltyGold
+                        );
+                        Storage.addLog({
+                            type: 'habit_failed',
+                            message: `💀 ${habit.icon} ${habit.name} DROPPED! Exceeded rest limit (${usedThisMonth}/${totalAllowed}). -${failPenaltyXP} XP, -${failPenaltyGold} Gold`
+                        });
+                        changed = true;
+                        break; // Habit failed, stop evaluating remaining days
+                    }
+                }
+                cursor.setDate(cursor.getDate() + 1);
             }
         });
 
@@ -367,9 +374,7 @@ const Habits = {
         const today = new Date().toDateString();
         container.innerHTML = habits.map(h => {
             const isDoneToday = h.completionLog[today];
-            const missedDays = this.countMissedDays(h);
-            const maxMisses = this.getMaxMisses(h.goalDays);
-            const missesLeft = Math.max(0, maxMisses - missedDays);
+            const restDaysLeft = this.getRestDaysRemaining(h);
 
             let statusBadge = '';
             if (h.failed) {
@@ -377,11 +382,10 @@ const Habits = {
             } else if (h.completed) {
                 statusBadge = '<span class="habit-status-badge complete">🏆 COMPLETE</span>';
             } else {
-                statusBadge = `<span class="habit-status-badge ${missesLeft <= 2 ? 'danger' : 'active'}">❌ ${missesLeft} miss${missesLeft !== 1 ? 'es' : ''} left</span>`;
+                statusBadge = `<span class="habit-status-badge ${restDaysLeft <= 2 ? 'danger' : 'active'}">😴 ${restDaysLeft} rest days left</span>`;
             }
 
             const isExcusedToday = h.excusedDays && h.excusedDays[today];
-            const restDaysLeft = h.isGymHabit ? this.getRestDaysRemaining(h) : 0;
 
             return `
                 <div class="habit-card ${h.failed ? 'habit-failed' : ''} ${h.completed ? 'habit-complete' : ''} ${h.isGymHabit ? 'gym-habit' : ''}">
@@ -396,7 +400,6 @@ const Habits = {
                     <div class="habit-meta">
                         ${statusBadge}
                         <span class="habit-progress-text">${h.totalCompletions}/${h.goalDays} days done</span>
-                        ${h.isGymHabit ? `<span class="rest-days-badge">😴 ${restDaysLeft} rest days left</span>` : ''}
                     </div>
                     ${this.renderCalendar(h)}
                     <div class="habit-actions">
@@ -404,10 +407,11 @@ const Habits = {
                             <button class="habit-done-btn ${isDoneToday ? 'checked' : ''} ${isExcusedToday ? 'excused' : ''}" onclick="Habits.checkInHabit('${h.id}')" ${isDoneToday || isExcusedToday ? 'disabled' : ''}>
                                 ${isDoneToday ? 'Done ✅' : isExcusedToday ? (h.excusedDays[today] === 'closed' ? '🔒 Gym Closed' : '😴 Rest Day') : 'Check In ☑️'}
                             </button>
-                            ${h.isGymHabit && !isDoneToday && !isExcusedToday ? `
+                            ${!isDoneToday && !isExcusedToday ? `
+                                ${h.isGymHabit ? `
                                 <button class="habit-excuse-btn gym-closed-btn" onclick="Habits.markGymClosed('${h.id}')" title="Gym is closed today">
                                     🔒 Gym Closed
-                                </button>
+                                </button>` : ''}
                                 <button class="habit-excuse-btn rest-day-btn" onclick="Habits.useRestDay('${h.id}')" title="Use a rest day (${restDaysLeft} left)">
                                     😴 Rest Day
                                 </button>
@@ -417,6 +421,68 @@ const Habits = {
                     </div>
                 </div>`;
         }).join('');
+    },
+
+    /* ---- Render Habit Settings ---- */
+    renderHabitSettings() {
+        const habits = Storage.getHabits();
+        const container = document.getElementById('habitSettings');
+        if (!container) return;
+
+        if (habits.length === 0) {
+            container.innerHTML = '<p style="color:var(--text-muted); padding:20px;">No habits available to edit.</p>';
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="habit-settings-list" style="display: flex; flex-direction: column; gap: 16px;">
+                ${habits.map(h => `
+                    <div class="glass-panel" style="padding: 16px; border-radius: 12px; border: 1px solid rgba(157, 0, 255, 0.2);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <h4 style="margin:0; color: var(--text-color);">${h.icon} ${h.name}</h4>
+                            ${h.isGymHabit ? '<span class="gym-badge" style="font-size:0.7rem;">GYM</span>' : ''}
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div class="form-group" style="margin:0;">
+                                <label style="font-size:0.75rem;">XP Reward</label>
+                                <input type="number" id="editXP_${h.id}" value="${h.xp}" min="1" style="width:100%; padding:6px; font-size:0.9rem;">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label style="font-size:0.75rem;">Gold Reward</label>
+                                <input type="number" id="editGold_${h.id}" value="${h.gold}" min="1" style="width:100%; padding:6px; font-size:0.9rem;">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label style="font-size:0.75rem;">XP Penalty</label>
+                                <input type="number" id="editXPPenalty_${h.id}" value="${h.xpPenalty}" min="0" style="width:100%; padding:6px; font-size:0.9rem;">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label style="font-size:0.75rem;">Gold Penalty</label>
+                                <input type="number" id="editGoldPenalty_${h.id}" value="${h.goldPenalty}" min="0" style="width:100%; padding:6px; font-size:0.9rem;">
+                            </div>
+                        </div>
+                        <div style="margin-top: 12px; text-align: right;">
+                            <button class="btn btn-primary" style="padding: 6px 12px; font-size: 0.8rem;" onclick="Habits.updateHabit('${h.id}')">Save Settings</button>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    },
+
+    /* ---- Update Habit ---- */
+    updateHabit(id) {
+        const habits = Storage.getHabits();
+        const habit = habits.find(h => h.id === id);
+        if (!habit) return;
+
+        habit.xp = parseInt(document.getElementById(`editXP_${id}`).value) || 20;
+        habit.gold = parseInt(document.getElementById(`editGold_${id}`).value) || 10;
+        habit.xpPenalty = parseInt(document.getElementById(`editXPPenalty_${id}`).value) || 30;
+        habit.goldPenalty = parseInt(document.getElementById(`editGoldPenalty_${id}`).value) || 20;
+
+        Storage.saveHabits(habits);
+        Engine.showToast('Habit settings saved!', 'success');
+        this.renderGoals();
     },
 
     /* ---- Real Calendar View ---- */
@@ -506,13 +572,16 @@ const Habits = {
         }
 
         container.innerHTML = habits.map(h => {
-            const missedDays = this.countMissedDays(h);
-            const maxMisses = this.getMaxMisses(h.goalDays);
+            const now = new Date();
+            const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const restDaysUsed = h.restDaysUsed?.[monthKey] || 0;
+            const bonusTokens = h.bonusRestDays?.[monthKey] || 0;
+            const maxRestDays = this.REST_DAYS_PER_MONTH + bonusTokens;
             const daysRemaining = Math.max(0, h.goalDays - h.totalCompletions);
 
             let statusText, statusClass;
             if (h.failed) {
-                statusText = '💀 DROPPED — Too many misses';
+                statusText = '💀 DROPPED — Too many rest days used';
                 statusClass = 'lost';
             } else if (h.completed) {
                 statusText = '🏆 Complete!';
@@ -534,9 +603,9 @@ const Habits = {
                         <p>Lose <span class="highlight-red">${h.xpPenalty} XP</span> and <span class="highlight-red">${h.goldPenalty} Gold</span> per miss</p>
                     </div>
                     <div class="habit-goal-miss-bar">
-                        <span class="miss-label">Misses: ${missedDays}/${maxMisses}</span>
+                        <span class="miss-label">Rest Days Used: ${restDaysUsed}/${maxRestDays} (This Month)</span>
                         <div class="miss-bar-track">
-                            <div class="miss-bar-fill ${missedDays > maxMisses * 0.7 ? 'danger' : ''}" style="width: ${Math.min(100, (missedDays / maxMisses) * 100)}%"></div>
+                            <div class="miss-bar-fill ${restDaysUsed > maxRestDays * 0.7 ? 'danger' : ''}" style="width: ${Math.min(100, (restDaysUsed / maxRestDays) * 100)}%"></div>
                         </div>
                     </div>
                     <div class="habit-goal-status ${statusClass}">

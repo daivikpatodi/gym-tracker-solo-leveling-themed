@@ -38,21 +38,47 @@ const Quests = {
         document.getElementById('questDifficulty')?.addEventListener('change', () => {
             this.updatePreview();
         });
+
+        // Pomo Settings Modal
+        document.getElementById('pomoSettings')?.addEventListener('click', () => {
+            const settings = Storage.getSettings();
+            document.getElementById('setPomoWork').value = settings.pomoDuration || 50;
+            document.getElementById('setPomoShort').value = settings.shortBreak || 5;
+            document.getElementById('setPomoLong').value = settings.longBreak || 15;
+            document.getElementById('pomoSettingsModal').style.display = 'flex';
+        });
+
+        document.getElementById('cancelPomoSettings')?.addEventListener('click', () => {
+            document.getElementById('pomoSettingsModal').style.display = 'none';
+        });
+
+        document.getElementById('pomoSettingsForm')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const settings = Storage.getSettings();
+            settings.pomoDuration = parseInt(document.getElementById('setPomoWork').value) || 50;
+            settings.shortBreak = parseInt(document.getElementById('setPomoShort').value) || 5;
+            settings.longBreak = parseInt(document.getElementById('setPomoLong').value) || 15;
+            Storage.saveSettings(settings);
+            
+            document.getElementById('pomoSettingsModal').style.display = 'none';
+            Engine.showToast('Timer settings saved!', 'success');
+            this.resetPomodoro(); // Reset the timer to apply new settings immediately
+        });
     },
 
     initTabs() {
-        document.querySelectorAll('#page-quests .quest-tabs .tab-btn').forEach(btn => {
+        document.querySelectorAll('#page-quests .quest-tabs .quest-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('#page-quests .quest-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('#page-quests .quest-tabs .quest-tab-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
 
                 const tab = btn.dataset.tab;
                 if (tab === 'today') {
-                    document.getElementById('questGrid').style.display = 'grid';
+                    document.getElementById('questGrid').style.display = 'flex';
                     document.getElementById('completedQuests').style.display = 'none';
                 } else {
                     document.getElementById('questGrid').style.display = 'none';
-                    document.getElementById('completedQuests').style.display = 'grid';
+                    document.getElementById('completedQuests').style.display = 'flex';
                 }
             });
         });
@@ -270,7 +296,7 @@ const Quests = {
 
     startPomodoro() {
         this.pomoRunning = true;
-        document.getElementById('pomoStart').textContent = 'Pause';
+        document.getElementById('pomoStart').innerHTML = '<span class="material-symbols-outlined">pause</span>';
         this.pomoTimer = setInterval(() => {
             this.pomoSeconds--;
             this.updatePomoDisplay();
@@ -290,7 +316,7 @@ const Quests = {
     pausePomodoro() {
         this.pomoRunning = false;
         clearInterval(this.pomoTimer);
-        document.getElementById('pomoStart').textContent = 'Start';
+        document.getElementById('pomoStart').innerHTML = '<span class="material-symbols-outlined">play_arrow</span>';
     },
 
     resetPomodoro() {
@@ -346,6 +372,12 @@ const Quests = {
         const allDone = completedCount === totalCount;
         const progress = (completedCount / totalCount) * 100;
 
+        const scaledReward = Engine.getScaledDailyReward();
+        const missStreak = gym.consecutiveMisses || 0;
+        const nextPenaltyMultiplier = missStreak + 1;
+        const nextPenaltyXP = Engine.DAILY_GYM_PENALTY.xp * nextPenaltyMultiplier;
+        const nextPenaltyGold = Engine.DAILY_GYM_PENALTY.gold * nextPenaltyMultiplier;
+
         let tasksHtml = gym.tasks.map((t, i) => {
             const def = taskDefs.find(d => d.id === t.id) || taskDefs[i];
             return `
@@ -364,8 +396,13 @@ const Quests = {
                     <span class="daily-gym-count">${completedCount}/${totalCount}</span>
                 </div>
                 <div class="daily-gym-penalty-warn">
-                    ⚠️ Miss these = <strong>-${Engine.DAILY_GYM_PENALTY.xp} XP, -${Engine.DAILY_GYM_PENALTY.gold} Gold</strong> penalty tomorrow
+                    ⚠️ Miss these = <strong>-${nextPenaltyXP} XP, -${nextPenaltyGold} Gold</strong> penalty tomorrow${nextPenaltyMultiplier > 1 ? ` <span style="color:#ff4444;">(${nextPenaltyMultiplier}x STREAK!)</span>` : ''}
                 </div>
+                ${missStreak > 0 ? `
+                    <div style="background: rgba(255,68,68,0.15); border: 1px solid rgba(255,68,68,0.3); border-radius: 8px; padding: 6px 12px; margin-top: 6px; font-size: 0.78rem; color: #ff6b6b;">
+                        🔥 ${missStreak} consecutive day${missStreak > 1 ? 's' : ''} missed — penalties are stacking! Complete today to reset.
+                    </div>
+                ` : ''}
             </div>
             <div class="daily-gym-tasks">${tasksHtml}</div>
             <div class="daily-gym-progress">
@@ -375,7 +412,7 @@ const Quests = {
             </div>
             ${allDone && !gym.rewardClaimed ? `
                 <button class="btn btn-primary btn-glow daily-gym-claim" onclick="Quests.claimDailyGymReward()">
-                    🏆 Claim Reward: +${Engine.DAILY_GYM_REWARD.xp} XP, +${Engine.DAILY_GYM_REWARD.gold} Gold
+                    🏆 Claim Reward: +${scaledReward.xp} XP, +${scaledReward.gold} Gold
                 </button>
             ` : ''}
             ${allDone && gym.rewardClaimed ? `
@@ -404,9 +441,10 @@ const Quests = {
         if (!gym.allCompleted || gym.rewardClaimed) return;
 
         gym.rewardClaimed = true;
+        gym.consecutiveMisses = 0; // Reset streak on completion
         Storage.saveDailyGym(gym);
 
-        const reward = Engine.DAILY_GYM_REWARD;
+        const reward = Engine.getScaledDailyReward();
         Engine.addXP(reward.xp);
         Engine.addGold(reward.gold);
 

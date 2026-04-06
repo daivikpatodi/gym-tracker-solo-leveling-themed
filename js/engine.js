@@ -90,7 +90,7 @@ const Engine = {
 
     /* ---- Mandatory Daily Gym Tasks ---- */
     DAILY_GYM_TASKS: [
-        { id: 'dg1', name: '50 Push-ups',    emoji: '💪' },
+        { id: 'dg1', name: '10 Push-ups',    emoji: '💪' },
         { id: 'dg2', name: '50 Squats',      emoji: '🦵' },
         { id: 'dg3', name: '30 Sit-ups',     emoji: '🔥' },
         { id: 'dg4', name: '20 Lunges (each leg)', emoji: '🤸' },
@@ -100,6 +100,22 @@ const Engine = {
 
     DAILY_GYM_REWARD: { xp: 100, gold: 50 },
     DAILY_GYM_PENALTY: { xp: 200, gold: 100 },
+
+    /* Level-based scaling for daily task rewards/penalties */
+    getLevelScale(level) {
+        // Starts at 1.0x at level 1, grows smoothly
+        // Level 10 → ~1.45x, Level 25 → ~2x, Level 50 → ~2.8x, Level 100 → ~4x
+        return 1 + (level - 1) * 0.03;
+    },
+
+    getScaledDailyReward() {
+        const player = Storage.getPlayer();
+        const scale = this.getLevelScale(player.level);
+        return {
+            xp: Math.floor(this.DAILY_GYM_REWARD.xp * scale),
+            gold: Math.floor(this.DAILY_GYM_REWARD.gold * scale)
+        };
+    },
 
     QUOTES: [
         '"I alone level up." — Sung Jin-Woo',
@@ -353,6 +369,10 @@ const Engine = {
         // Rewards gold display
         const rewardsGold = document.getElementById('rewardsGold');
         if (rewardsGold) rewardsGold.textContent = player.gold;
+
+        // Quest page level badge
+        const questPageLevel = document.getElementById('questPageLevel');
+        if (questPageLevel) questPageLevel.textContent = `LVL ${player.level}`;
     },
 
     formatDate(isoString) {

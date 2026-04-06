@@ -76,8 +76,8 @@ const Storage = {
 
     defaultRewards() {
         return [
-            { id: 'r1', name: 'Cheat Meal', icon: '🍔', cost: 500, claimed: 0 },
-            { id: 'r2', name: 'Rest Day (No Gym)', icon: '😴', cost: 300, claimed: 0 }
+            { id: 'r1', name: 'Cheat Meal', icon: '🍔', cost: 1000, claimed: 0 },
+            { id: 'r2', name: 'Rest Day (No Gym)', icon: '😴', cost: 2000, claimed: 0 }
         ];
     },
 
@@ -265,7 +265,8 @@ const Storage = {
                 date: today,
                 tasks: Engine.DAILY_GYM_TASKS.map(t => ({ id: t.id, done: false })),
                 allCompleted: false,
-                rewardClaimed: false
+                rewardClaimed: false,
+                consecutiveMisses: data ? (data.consecutiveMisses || 0) : 0
             };
         }
         return data;
@@ -275,27 +276,63 @@ const Storage = {
         this.set(this.KEYS.DAILY_GYM, data);
     },
 
-    /* Check if yesterday's gym was missed and apply penalty */
+    /* Check if yesterday's (or previous days') gym was missed and apply penalty (stacking) */
     checkDailyGymPenalty() {
         const data = this.get(this.KEYS.DAILY_GYM);
         if (!data) return false;
-        const today = new Date().toDateString();
-        if (data.date === today) return false; // Same day, no penalty
-        if (data.allCompleted) return false;   // Completed yesterday
+        
+        const now = new Date();
+        const todayStr = now.toDateString();
+        if (data.date === todayStr) return false; // Same day, no penalty
 
-        // Yesterday was not completed — apply penalty
-        const penalty = Engine.DAILY_GYM_PENALTY;
-        Engine.removeXP(penalty.xp);
-        Engine.removeGold(penalty.gold);
-        this.addLog({
-            type: 'gym_penalty',
-            message: `⚠️ DAILY GYM MISSED! -${penalty.xp} XP, -${penalty.gold} Gold. The System punishes laziness.`
-        });
-        Engine.showPenalty('Daily gym tasks missed!', penalty.xp, penalty.gold);
+        const lastDate = new Date(data.date);
+        const todayDate = new Date(todayStr); // Only date, time is 00:00:00
 
-        // Reset for today so penalty doesn't trigger twice
-        this.saveDailyGym(this.getDailyGym());
-        return true;
+        const diffTime = todayDate.getTime() - lastDate.getTime();
+        const diffDays = Math.floor(diffTime / (1000 * 3600 * 24));
+        
+        if (diffDays <= 0) return false;
+
+        let totalPenaltyXP = 0;
+        let totalPenaltyGold = 0;
+        let currentStreak = data.consecutiveMisses || 0;
+        let daysPenalized = 0;
+
+        // Check if the last recorded day was completed
+        if (!data.allCompleted) {
+            currentStreak++;
+            totalPenaltyXP += Engine.DAILY_GYM_PENALTY.xp * currentStreak;
+            totalPenaltyGold += Engine.DAILY_GYM_PENALTY.gold * currentStreak;
+            daysPenalized++;
+        } else {
+            currentStreak = 0;
+        }
+
+        // Add penalties for completely missed days in between
+        const completelyMissedDays = diffDays - 1;
+        for (let i = 0; i < completelyMissedDays; i++) {
+            currentStreak++;
+            totalPenaltyXP += Engine.DAILY_GYM_PENALTY.xp * currentStreak;
+            totalPenaltyGold += Engine.DAILY_GYM_PENALTY.gold * currentStreak;
+            daysPenalized++;
+        }
+
+        if (daysPenalized > 0) {
+            Engine.removeXP(totalPenaltyXP);
+            Engine.removeGold(totalPenaltyGold);
+            this.addLog({
+                type: 'gym_penalty',
+                message: `⚠️ DAILY GYM MISSED (${daysPenalized} day${daysPenalized > 1 ? 's' : ''})! -${totalPenaltyXP} XP, -${totalPenaltyGold} Gold. The System punishes laziness.`
+            });
+            Engine.showPenalty(`Daily gym missed! (${daysPenalized} days missed, penalties stacked)`, totalPenaltyXP, totalPenaltyGold);
+        }
+
+        // Reset for today, carrying the consecutive miss count forward
+        const todayData = this.getDailyGym();
+        todayData.consecutiveMisses = currentStreak;
+        this.saveDailyGym(todayData);
+        
+        return daysPenalized > 0;
     },
 
     getLogs() {
