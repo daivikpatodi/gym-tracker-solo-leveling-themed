@@ -90,6 +90,9 @@
     width: 100%;
     border-collapse: separate;
     border-spacing: 0 4px;
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
 }
 .rank-table th {
     font-family: var(--font-display);
